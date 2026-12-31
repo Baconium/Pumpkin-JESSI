@@ -1719,7 +1719,8 @@ impl SyncWasmWorldgen {
         cache_dir: Option<&std::path::Path>,
     ) -> wasmtime::Result<Self> {
         let mut cfg = Self::engine_config();
-        // The plugin runtime's cache, so a worker is only compiled once across restarts.
+        #[cfg(target_os = "ios")]
+        crate::ios_engine::configure(&mut cfg)?;
         if let Some(cache_dir) = cache_dir {
             let mut cache_config = CacheConfig::new();
             cache_config.with_directory(cache_dir);

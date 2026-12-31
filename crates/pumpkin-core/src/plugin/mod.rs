@@ -910,6 +910,33 @@ impl PluginManager {
             "Which of these permissions should the plugin get?".bold()
         );
 
+        if let Some(hook) = crate::embed_hooks::PERMISSION_PROMPT_HOOK.get() {
+            let answer = hook(&crate::embed_hooks::PermissionPrompt {
+                name: &metadata.name,
+                version: &metadata.version,
+                permissions: pending
+                    .iter()
+                    .map(|permission| {
+                        (
+                            permission.as_str(),
+                            permissions::get_permission_description(permission)
+                                .unwrap_or("<unknown permission>"),
+                        )
+                    })
+                    .collect(),
+            });
+            let decision = if answer == Some(true) {
+                PermissionDecision {
+                    granted: pending.to_vec(),
+                    denied: Vec::new(),
+                    load: true,
+                }
+            } else {
+                denied_unasked()
+            };
+            return (decision, start_time.elapsed(), answer.is_some());
+        }
+
         let rl_taken = if let Some(logger_option) = crate::LOGGER_IMPL.get()
             && let Some((wrapper, _, _)) = logger_option
             && let Some(rl) = wrapper.take_readline()

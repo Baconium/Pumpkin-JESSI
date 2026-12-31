@@ -3258,6 +3258,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "pumpkin-embed"
+version = "0.3.1+26.4.1-26.70"
+dependencies = [
+ "pumpkin-config",
+ "pumpkin-core",
+ "pumpkin-wasm-host",
+ "pumpkin-world",
+ "rayon",
+ "rustls",
+ "tokio",
+ "tracing",
+ "wasmtime",
+]
+
+[[package]]
 name = "pumpkin-fuzzer"
 version = "0.3.1+26.4.1-26.70"
 dependencies = [

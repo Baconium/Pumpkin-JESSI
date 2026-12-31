@@ -1,0 +1,23 @@
+[package]
+name = "pumpkin-embed"
+version.workspace = true
+description = "C-ABI dylib that packages pumpkin as a dylib for JESSI"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "pumpkin_embed"
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+pumpkin-config.workspace = true
+pumpkin-core.workspace = true
+pumpkin-wasm-host.workspace = true
+pumpkin-world.workspace = true
+rayon.workspace = true
+rustls.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "net", "time"] }
+tracing.workspace = true
+wasmtime = { workspace = true, features = ["pulley"] }

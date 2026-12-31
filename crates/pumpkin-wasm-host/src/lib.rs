@@ -1,6 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![allow(clippy::significant_drop_in_scrutinee)]
-// Generated api_host.rs helpers and event macros
 #![allow(
     unused_labels,
     deprecated,
@@ -916,3 +915,6 @@ mod tests {
         assert!(!native_wit_loader.can_load(&non_wit_lib));
     }
 }
+
+#[cfg(target_os = "ios")]
+mod ios_engine;

@@ -26,9 +26,6 @@ struct SocketPolicy {
 
 impl SocketPolicy {
     const fn allows(self, addr: SocketAddr, reason: SocketAddrUse) -> bool {
-        // Wasmtime performs a wildcard bind before an outbound connect/send.
-        // Permit only that precursor here; the later destination check still
-        // enforces the actual protocol and loopback policy.
         let implicit_outbound_bind = addr.ip().is_unspecified()
             && addr.port() == 0
             && match reason {
@@ -362,6 +359,8 @@ fn new_engine(cache_dir: &Path) -> Result<Engine, PluginInitError> {
     config.wasm_component_model_async(true);
     config.wasm_component_model_async_stackful(true);
     config.concurrency_support(true);
+    #[cfg(target_os = "ios")]
+    crate::ios_engine::configure(&mut config).map_err(PluginInitError::EngineCreationFailed)?;
 
     let mut cache_config = CacheConfig::new();
     cache_config.with_directory(cache_dir);
