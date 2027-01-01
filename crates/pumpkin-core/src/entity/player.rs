@@ -906,7 +906,7 @@ impl Player {
 
         let server = world.server.upgrade().unwrap_or_else(|| {
             tracing::error!("server inactive");
-            std::process::exit(1);
+            crate::embed_hooks::fatal_exit(1);
         });
 
         let player_uuid = gameprofile.id;

@@ -1,0 +1,83 @@
+name: Build PumpkinMC for JESSI (iOS dylib)
+
+on:
+  push:
+    branches:
+      - master
+      - "ios/**"
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+  CARGO_PROFILE_RELEASE_LTO: thin
+  MANIFEST_URL: https://baconium.dev/jessi/pumpkin/versions.json
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --locked --release --target aarch64-apple-ios -p pumpkin-embed
+      - name: Sign, check and package
+        id: package
+        run: |
+          set -euo pipefail
+          version="$(grep -A1 'CURRENT_MC_VERSION' crates/pumpkin-data/src/generated/packet.rs | grep -o 'V_[0-9_]*' | head -1 | sed 's/^V_//; s/_/./g')"
+          [[ -n "$version" ]] || { echo "::error::could not find the Minecraft version"; exit 1; }
+
+          lib="upload/$version/libpumpkin_embed.dylib"
+          mkdir -p "upload/$version"
+          cp target/aarch64-apple-ios/release/libpumpkin_embed.dylib "$lib"
+          install_name_tool -id @rpath/libpumpkin_embed.dylib "$lib"
+          codesign --force --sign - "$lib"
+          codesign --verify --verbose "$lib"
+
+          build_info="$(xcrun vtool -show-build "$lib")"
+          grep -Eq 'platform IOS$' <<< "$build_info" || { echo "::error::not an iOS build"; exit 1; }
+          symbols="$(nm -gU "$lib")"
+          for symbol in pumpkin_run pumpkin_stop pumpkin_set_permission_prompt; do
+            grep -q " T _$symbol$" <<< "$symbols" || { echo "::error::missing _$symbol"; exit 1; }
+          done
+
+          curl -fsSL --retry 3 -o live.json "$MANIFEST_URL"
+          python3 - "$version" <<'PY'
+          import json, sys
+          version = sys.argv[1]
+          with open("live.json") as f:
+              data = json.load(f)
+          entries = [e for e in data["versions"] if e["minecraftVersion"] != version]
+          entries.append({"minecraftVersion": version, "url": f"{version}/libpumpkin_embed.dylib"})
+          entries.sort(key=lambda e: [int(p) for p in e["minecraftVersion"].split(".")], reverse=True)
+          data["versions"] = entries
+          with open("upload/versions.json", "w") as f:
+              json.dump(data, f, indent=2)
+              f.write("\n")
+          PY
+          cat upload/versions.json
+
+          (cd upload && zip -qr "../jessi-pumpkin-$version.zip" .)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ios-${{ steps.package.outputs.version }}-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: PumpkinMC for JESSI, Minecraft ${{ steps.package.outputs.version }} (build ${{ github.run_number }})
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: jessi-pumpkin-${{ steps.package.outputs.version }}.zip
+          body: |
+            test this shit on device before pushing it anywhere, don't be a dumbass

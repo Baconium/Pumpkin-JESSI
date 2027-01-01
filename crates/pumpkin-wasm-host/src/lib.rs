@@ -1231,3 +1231,6 @@ mod tests {
         assert!(!native_wit_loader.can_load(&non_wit_lib));
     }
 }
+
+#[cfg(target_os = "ios")]
+mod ios_engine;

@@ -43,7 +43,7 @@ impl KeyStore {
             let mut fallback_rng = rand::rng();
             RsaPrivateKey::new(&mut fallback_rng, 1024).unwrap_or_else(|_| {
                 error!("Failed to generate RSA key");
-                std::process::exit(1);
+                crate::embed_hooks::fatal_exit(1);
             })
         })
     }

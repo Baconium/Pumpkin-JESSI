@@ -890,6 +890,25 @@ impl PluginManager {
             "Do you want to allow these permissions and load the plugin?".bold()
         );
 
+        if let Some(hook) = crate::embed_hooks::PERMISSION_PROMPT_HOOK.get() {
+            let answer = hook(&crate::embed_hooks::PermissionPrompt {
+                name: &metadata.name,
+                version: &metadata.version,
+                permissions: metadata
+                    .permissions
+                    .iter()
+                    .map(|permission| {
+                        (
+                            permission.as_str(),
+                            permissions::get_permission_description(permission)
+                                .unwrap_or("<unknown permission>"),
+                        )
+                    })
+                    .collect(),
+            });
+            return (answer == Some(true), start_time.elapsed(), answer.is_some());
+        }
+
         let rl_taken = if let Some(logger_option) = crate::LOGGER_IMPL.get()
             && let Some((wrapper, _, _)) = logger_option
             && let Some(rl) = wrapper.take_readline()

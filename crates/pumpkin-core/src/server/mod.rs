@@ -556,7 +556,7 @@ impl Server {
             .or_else(|| worlds.first().cloned())
             .unwrap_or_else(|| {
                 error!("No default world exists");
-                std::process::exit(1);
+                crate::embed_hooks::fatal_exit(1);
             })
     }
 

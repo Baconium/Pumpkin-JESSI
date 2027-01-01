@@ -9,6 +9,7 @@ extern crate pumpkin_macros;
 
 use crate::crash::CrashReport;
 use crate::data::VanillaData;
+use crate::embed_hooks::fatal_exit as exit;
 use crate::logging::{
     ConsoleWriter, GzipRollingLogger, PumpkinCommandCompleter, ReadlineLogWrapper,
 };
@@ -33,7 +34,6 @@ use rustyline::history::FileHistory;
 use rustyline::{Config, error::ReadlineError};
 use std::collections::HashMap;
 use std::io::{ErrorKind, IsTerminal, stdin};
-use std::process::exit;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -958,3 +958,5 @@ fn adjust_file_descriptor_limit() {
         );
     }
 }
+
+pub mod embed_hooks;
